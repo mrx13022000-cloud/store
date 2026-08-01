@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CodeX Store</title>
+  
+  <!-- Ionicons Font -->
+  <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+  <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+
+  <!-- Firebase SDKs (v9 Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --primary-color: #6c5ce7;
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --text-color: #f8fafc;
+      --text-muted: #94a3b8;
+      --danger-color: #ef4444;
+      --success-color: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Splash Screen */
+    #splash-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #0f172a, #1e1b4b);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      animation: fadeOut 0.8s ease 2s forwards;
+    }
+
+    .splash-logo {
+      font-size: 3.2rem;
+      font-weight: 800;
+      color: var(--primary-color);
+      animation: zoomIn 1s ease-in-out;
+    }
+
+    .splash-text {
+      margin-top: 8px;
+      color: var(--text-muted);
+      letter-spacing: 2px;
+      font-size: 0.9rem;
+    }
+
+    @keyframes zoomIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes fadeOut {
+      to { opacity: 0; visibility: hidden; }
+    }
+
+    /* Header */
+    header {
+      background-color: var(--card-bg);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #334155;
+    }
+
+    .app-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--primary-color);
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      background: #0f172a;
+      padding: 8px 12px;
+      border-radius: 20px;
+      width: 48%;
+      border: 1px solid #334155;
+    }
+
+    .search-box input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      margin-left: 6px;
+      width: 100%;
+    }
+
+    .profile-btn {
+      width: 38px;
+      height: 38px;
+      background: #334155;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border: 2px solid var(--primary-color);
+      overflow: hidden;
+    }
+
+    .profile-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .profile-btn ion-icon {
+      font-size: 1.4rem;
+      color: #fff;
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      padding-bottom: 70px;
+    }
+
+    .section-title { margin-bottom: 16px; font-size: 1.2rem; }
+
+    .app-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 16px;
+    }
+
+    .app-card {
+      background-color: var(--card-bg);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .app-card:hover { transform: translateY(-4px); }
+
+    .app-icon {
+      width: 65px;
+      height: 65px;
+      border-radius: 16px;
+      object-fit: cover;
+      margin-bottom: 8px;
+    }
+
+    .app-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .app-size { font-size: 0.75rem; color: var(--text-muted); }
+
+    /* Bottom Navigation */
+    nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      background-color: var(--card-bg);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0;
+      border-top: 1px solid #334155;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      cursor: pointer;
+      width: 50%;
+    }
+
+    .nav-item ion-icon { font-size: 1.5rem; margin-bottom: 2px; }
+    .nav-item.active { color: var(--primary-color); }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .back-btn {
+      background: none;
+      border: none;
+      color: var(--primary-color);
+      font-size: 2rem;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+
+    /* Details View */
+    .details-header { display: flex; gap: 16px; align-items: center; margin-bottom: 20px; }
+    .details-icon { width: 85px; height: 85px; border-radius: 18px; object-fit: cover; }
+    .btn-download {
+      background-color: var(--primary-color);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .info-table { width: 100%; margin-top: 20px; border-collapse: collapse; }
+    .info-table td { padding: 10px 0; border-bottom: 1px solid #334155; font-size: 0.9rem; }
+
+    /* Modals */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.75);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .modal-content {
+      background-color: var(--card-bg);
+      padding: 20px;
+      border-radius: 14px;
+      width: 90%;
+      max-width: 420px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .format-btn {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      background: #334155;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* Admin UI */
+    .admin-tabs { display: flex; gap: 10px; margin-bottom: 16px; }
+    .admin-tab-btn {
+      flex: 1; padding: 10px; background: var(--card-bg);
+      border: 1px solid #334155; color: #fff; border-radius: 8px; cursor: pointer;
+    }
+    .admin-tab-btn.active { background: var(--primary-color); }
+    .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    
+    .add-btn {
+      background: var(--success-color); color: #fff; border: none;
+      padding: 8px 14px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 4px;
+    }
+
+    .admin-list-item {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--card-bg); padding: 10px; border-radius: 8px; margin-bottom: 8px;
+    }
+
+    .admin-item-info { display: flex; align-items: center; gap: 10px; }
+    .admin-item-info img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; }
+    .admin-actions ion-icon { font-size: 1.2rem; margin-left: 8px; cursor: pointer; }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.8rem; margin-bottom: 4px; color: var(--text-muted); }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: white;
+    }
+
+    .google-btn {
+      background: #ffffff; color: #000; font-weight: bold;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Splash Screen -->
+  <div id="splash-screen">
+    <div class="splash-logo">CodeX Store</div>
+    <div class="splash-text">Loading Platform...</div>
+  </div>
+
+  <!-- Header -->
+  <header>
+    <div class="app-title">CodeX</div>
+    <div class="search-box">
+      <ion-icon name="search-outline"></ion-icon>
+      <input type="text" id="searchInput" placeholder="Search..." onkeyup="handleSearch(event)">
+    </div>
+    <div class="profile-btn" id="profileBtn" onclick="openAuthModal()">
+      <ion-icon name="person-outline" id="profileDefaultIcon"></ion-icon>
+      <img id="userAvatar" style="display:none;" src="" alt="Profile">
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main>
+    <!-- App Page -->
+    <div id="app-page" class="page active">
+      <h3 class="section-title">Applications</h3>
+      <div class="app-grid" id="apps-container"></div>
+    </div>
+
+    <!-- Game Page -->
+    <div id="game-page" class="page">
+      <h3 class="section-title">Games</h3>
+      <div class="app-grid" id="games-container"></div>
+    </div>
+
+    <!-- Details View Page -->
+    <div id="details-page" class="page">
+      <button class="back-btn" onclick="navigateBack()">&lt;</button>
+      <div class="details-header">
+        <img src="" id="det-icon" class="details-icon" alt="App Icon">
+        <div>
+          <h2 id="det-name">App Name</h2>
+          <p id="det-dev" style="color: var(--text-muted); font-size: 0.85rem;">Developer</p>
+          <p id="det-size" style="color: var(--text-muted); font-size: 0.85rem;">0 MB</p>
+        </div>
+      </div>
+      <button class="btn-download" onclick="openDownloadModal()">Download</button>
+      
+      <h4 style="margin-top: 24px;">About</h4>
+      <p id="det-about" style="color: var(--text-muted); margin-top: 6px; font-size:0.9rem; line-height:1.4;"></p>
+
+      <table class="info-table">
+        <tr>
+          <td>Version</td>
+          <td id="det-version" style="text-align: right;">1.0.0</td>
+        </tr>
+        <tr>
+          <td>Category</td>
+          <td id="det-category" style="text-align: right;">App</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- Admin Panel Page -->
+    <div id="admin-page" class="page">
+      <button class="back-btn" onclick="navigateBack()">&lt;</button>
+      <h3 style="color: var(--danger-color); margin-bottom: 12px;">Admin Panel</h3>
+      
+      <div class="admin-tabs">
+        <button class="admin-tab-btn active" id="tab-app-btn" onclick="switchAdminSegment('app')">Apps</button>
+        <button class="admin-tab-btn" id="tab-game-btn" onclick="switchAdminSegment('game')">Games</button>
+      </div>
+
+      <div class="admin-header">
+        <h4>Uploaded Items</h4>
+        <button class="add-btn" onclick="openAddModal()">
+          <ion-icon name="add-outline"></ion-icon> Add New
+        </button>
+      </div>
+
+      <div id="admin-items-list"></div>
+    </div>
+  </main>
+
+  <!-- Login/Sign Up Modal -->
+  <div id="authModal" class="modal">
+    <div class="modal-content">
+      
+      <!-- User Information Section (When Logged In) -->
+      <div id="user-info-section" style="display:none; text-align:center;">
+        <h3 style="margin-bottom: 12px;">Profile Info</h3>
+        <p id="user-email-text" style="margin-bottom: 16px; color: var(--text-muted);"></p>
+        <button class="format-btn" onclick="logoutUser()" style="background:var(--danger-color);">Log Out</button>
+      </div>
+
+      <!-- Auth Forms Container (When Logged Out) -->
+      <div id="auth-actions">
+        <!-- 1. LOGIN FORM -->
+        <div id="login-box">
+          <h3 style="margin-bottom: 16px; text-align: center;">Account Login</h3>
+          <form onsubmit="handleEmailLogin(event)">
+            <div class="form-group">
+              <label>Email Address</label>
+              <input type="email" id="loginEmail" placeholder="Enter Email" required>
+            </div>
+            <div class="form-group">
+              <label>Password</label>
+              <input type="password" id="loginPassword" placeholder="Enter Password" required>
+            </div>
+            <button type="submit" class="btn-download" style="margin-top: 6px;">Log In</button>
+          </form>
+
+          <p style="text-align: center; color: var(--text-muted); font-size: 0.8rem; margin: 12px 0;">OR</p>
+
+          <button class="format-btn google-btn" onclick="loginWithGoogle()">
+            <ion-icon name="logo-google"></ion-icon> Continue with Google
+          </button>
+
+          <p style="text-align: center; font-size: 0.85rem; margin-top: 14px;">
+            Don't have an account? <a href="#" style="color: var(--primary-color); font-weight:bold; text-decoration:none;" onclick="toggleAuthView('signup')">Sign Up</a>
+          </p>
+        </div>
+
+        <!-- 2. SIGN UP FORM -->
+        <div id="signup-box" style="display:none;">
+          <h3 style="margin-bottom: 16px; text-align: center;">Create New Account</h3>
+          <form onsubmit="handleEmailSignUp(event)">
+            <div class="form-group">
+              <label>Full Name</label>
+              <input type="text" id="signupName" placeholder="Enter Your Name" required>
+            </div>
+            <div class="form-group">
+              <label>Email Address</label>
+              <input type="email" id="signupEmail" placeholder="Enter Email" required>
+            </div>
+            <div class="form-group">
+              <label>Password</label>
+              <input type="password" id="signupPassword" placeholder="Create Password" required>
+            </div>
+            <button type="submit" class="btn-download" style="background:var(--success-color); margin-top: 6px;">Sign Up</button>
+          </form>
+
+          <p style="text-align: center; font-size: 0.85rem; margin-top: 14px;">
+            Already have an account? <a href="#" style="color: var(--primary-color); font-weight:bold; text-decoration:none;" onclick="toggleAuthView('login')">Log In</a>
+          </p>
+        </div>
+      </div>
+
+      <button onclick="closeModal('authModal')" style="background:transparent; border:none; color:var(--text-muted); width:100%; margin-top:12px; cursor:pointer;">Close</button>
+    </div>
+  </div>
+
+  <!-- Download Modal -->
+  <div id="downloadModal" class="modal">
+    <div class="modal-content">
+      <h3 style="margin-bottom: 12px;">Choose Format</h3>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">Select device platform:</p>
+      <button class="format-btn" onclick="startDownload('apk')">Mobile (.APK)</button>
+      <button class="format-btn" onclick="startDownload('exe')">PC (.EXE)</button>
+      <button onclick="closeModal('downloadModal')" style="background:transparent; border:none; color:var(--text-muted); width:100%; margin-top:8px; cursor:pointer;">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Add/Edit Modal (Admin) -->
+  <div id="appFormModal" class="modal">
+    <div class="modal-content">
+      <h3 id="form-modal-title" style="margin-bottom: 12px;">Upload New Item</h3>
+      <form id="appForm" onsubmit="handleFormSubmit(event)">
+        <input type="hidden" id="editAppId">
+        <div class="form-group">
+          <label>App/Game Name</label>
+          <input type="text" id="appName" required>
+        </div>
+        <div class="form-group">
+          <label>App Logo (Select from device)</label>
+          <input type="file" id="appIconFile" accept="image/*">
+          <input type="hidden" id="appIconUrl">
+        </div>
+        <div class="form-group">
+          <label>APK File Download URL (e.g. Drive/GitHub link)</label>
+          <input type="url" id="apkUrl" placeholder="https://...">
+        </div>
+        <div class="form-group">
+          <label>EXE File Download URL (e.g. Drive/GitHub link)</label>
+          <input type="url" id="exeUrl" placeholder="https://...">
+        </div>
+        <div class="form-group">
+          <label>Size (e.g. 45 MB)</label>
+          <input type="text" id="appSize" required>
+        </div>
+        <div class="form-group">
+          <label>Developer Name</label>
+          <input type="text" id="appDev" required>
+        </div>
+        <div class="form-group">
+          <label>Version</label>
+          <input type="text" id="appVer" required>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="appCat">
+            <option value="app">App</option>
+            <option value="game">Game</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>About</label>
+          <textarea id="appAbout" rows="3" required></textarea>
+        </div>
+        <button type="submit" id="submitBtn" class="btn-download" style="background:var(--success-color);">Done</button>
+        <button type="button" onclick="closeModal('appFormModal')" style="background:transparent; border:none; color:var(--text-muted); width:100%; margin-top:10px; cursor:pointer;">Cancel</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation Menu -->
+  <nav>
+    <div class="nav-item active" onclick="switchTab('app-page', this)">
+      <ion-icon name="grid-outline"></ion-icon>
+      <span>App</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('game-page', this)">
+      <ion-icon name="game-controller-outline"></ion-icon>
+      <span>Game</span>
+    </div>
+  </nav>
+
+  <script>
+    // --- Configuration Credentials ---
+    const IMGBB_API_KEY = "1596da17e9a14b90068082b13bc15659";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCiTrgGIrGf6dnFFZ3se0HA6oAiDC7FhAg",
+      authDomain: "store-3d371.firebaseapp.com",
+      databaseURL: "https://store-3d371-default-rtdb.firebaseio.com",
+      projectId: "store-3d371",
+      storageBucket: "store-3d371.firebasestorage.app",
+      messagingSenderId: "322310327679",
+      appId: "1:322310327679:web:777fa4f97d16a4d5085e4a"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.database();
+
+    let storeData = [];
+    let currentAdminSegment = 'app';
+    let selectedApp = null;
+
+    // --- Authentication Logic ---
+    function toggleAuthView(view) {
+      if (view === 'signup') {
+        document.getElementById('login-box').style.display = 'none';
+        document.getElementById('signup-box').style.display = 'block';
+      } else {
+        document.getElementById('login-box').style.display = 'block';
+        document.getElementById('signup-box').style.display = 'none';
+      }
+    }
+
+    // Google Sign In
+    function loginWithGoogle() {
+      const provider = new firebase.auth.GoogleAuthProvider();
+      auth.signInWithPopup(provider)
+        .then(result => { closeModal('authModal'); })
+        .catch(err => { alert(err.message); });
+    }
+
+    // Email/Password Login
+    function handleEmailLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value;
+      const pass = document.getElementById('loginPassword').value;
+
+      auth.signInWithEmailAndPassword(email, pass)
+        .then(() => { closeModal('authModal'); })
+        .catch(err => { alert(err.message); });
+    }
+
+    // Email/Password Sign Up
+    function handleEmailSignUp(e) {
+      e.preventDefault();
+      const name = document.getElementById('signupName').value;
+      const email = document.getElementById('signupEmail').value;
+      const pass = document.getElementById('signupPassword').value;
+
+      auth.createUserWithEmailAndPassword(email, pass)
+        .then((res) => {
+          return res.user.updateProfile({ displayName: name });
+        })
+        .then(() => { closeModal('authModal'); })
+        .catch(err => { alert(err.message); });
+    }
+
+    function logoutUser() {
+      auth.signOut().then(() => { closeModal('authModal'); });
+    }
+
+    // State Listener
+    auth.onAuthStateChanged(user => {
+      const profileDefaultIcon = document.getElementById('profileDefaultIcon');
+      const userAvatar = document.getElementById('userAvatar');
+      const userInfoSection = document.getElementById('user-info-section');
+      const authActions = document.getElementById('auth-actions');
+
+      if (user) {
+        profileDefaultIcon.style.display = 'none';
+        userAvatar.style.display = 'block';
+        userAvatar.src = user.photoURL || 'https://cdn-icons-png.flaticon.com/512/3177/3177440.png';
+        userInfoSection.style.display = 'block';
+        authActions.style.display = 'none';
+        document.getElementById('user-email-text').innerText = `Logged in as: ${user.email}`;
+      } else {
+        profileDefaultIcon.style.display = 'block';
+        userAvatar.style.display = 'none';
+        userInfoSection.style.display = 'none';
+        authActions.style.display = 'block';
+      }
+    });
+
+    // --- Realtime Database Integration ---
+    db.ref('store_items').on('value', snapshot => {
+      storeData = [];
+      const data = snapshot.val();
+      if (data) {
+        Object.keys(data).forEach(key => {
+          storeData.push({ id: key, ...data[key] });
+        });
+      }
+      renderApps();
+      renderAdminList();
+    });
+
+    function renderApps() {
+      const appsContainer = document.getElementById('apps-container');
+      const gamesContainer = document.getElementById('games-container');
+      appsContainer.innerHTML = '';
+      gamesContainer.innerHTML = '';
+
+      storeData.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'app-card';
+        card.onclick = () => openDetails(item);
+        card.innerHTML = `
+          <img src="${item.icon}" class="app-icon" alt="${item.name}">
+          <div class="app-name">${item.name}</div>
+          <div class="app-size">${item.size}</div>
+        `;
+
+        if (item.category === 'app') {
+          appsContainer.appendChild(card);
+        } else {
+          gamesContainer.appendChild(card);
+        }
+      });
+    }
+
+    // --- Navigation ---
+    function switchTab(pageId, element) {
+      document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+      document.getElementById(pageId).classList.add('active');
+      if(element) element.classList.add('active');
+    }
+
+    function openDetails(app) {
+      selectedApp = app;
+      document.getElementById('det-icon').src = app.icon;
+      document.getElementById('det-name').innerText = app.name;
+      document.getElementById('det-dev').innerText = app.dev;
+      document.getElementById('det-size').innerText = app.size;
+      document.getElementById('det-about').innerText = app.about;
+      document.getElementById('det-version').innerText = app.version;
+      document.getElementById('det-category').innerText = app.category.toUpperCase();
+      switchTab('details-page', null);
+    }
+
+    function navigateBack() {
+      switchTab('app-page', document.querySelectorAll('.nav-item')[0]);
+    }
+
+    function openAuthModal() { document.getElementById('authModal').style.display = 'flex'; }
+    function openDownloadModal() { document.getElementById('downloadModal').style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    function startDownload(type) {
+      closeModal('downloadModal');
+      const url = type === 'apk' ? selectedApp.apkUrl : selectedApp.exeUrl;
+      if (url) {
+        window.open(url, '_blank');
+      } else {
+        alert(`No download URL set for ${type.toUpperCase()} format.`);
+      }
+    }
+
+    // Admin Search Access (15851)
+    function handleSearch(event) {
+      if (event.target.value.trim() === "15851") {
+        event.target.value = "";
+        renderAdminList();
+        switchTab('admin-page', null);
+      }
+    }
+
+    // --- Admin Operations ---
+    function switchAdminSegment(seg) {
+      currentAdminSegment = seg;
+      document.getElementById('tab-app-btn').classList.toggle('active', seg === 'app');
+      document.getElementById('tab-game-btn').classList.toggle('active', seg === 'game');
+      renderAdminList();
+    }
+
+    function renderAdminList() {
+      const listContainer = document.getElementById('admin-items-list');
+      listContainer.innerHTML = '';
+      const filtered = storeData.filter(item => item.category === currentAdminSegment);
+
+      filtered.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'admin-list-item';
+        div.innerHTML = `
+          <div class="admin-item-info">
+            <img src="${item.icon}">
+            <div>
+              <div style="font-weight:bold; font-size:0.9rem;">${item.name}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted);">v${item.version} | ${item.size}</div>
+            </div>
+          </div>
+          <div class="admin-actions">
+            <ion-icon name="create-outline" style="color:var(--primary-color);" onclick="openEditModal('${item.id}')"></ion-icon>
+            <ion-icon name="trash-outline" style="color:var(--danger-color);" onclick="deleteApp('${item.id}')"></ion-icon>
+          </div>
+        `;
+        listContainer.appendChild(div);
+      });
+    }
+
+    function openAddModal() {
+      document.getElementById('editAppId').value = "";
+      document.getElementById('form-modal-title').innerText = "Upload New Item";
+      document.getElementById('appForm').reset();
+      document.getElementById('appIconUrl').value = "";
+      document.getElementById('appCat').value = currentAdminSegment;
+      document.getElementById('appFormModal').style.display = 'flex';
+    }
+
+    function openEditModal(id) {
+      const item = storeData.find(a => a.id === id);
+      if(!item) return;
+
+      document.getElementById('editAppId').value = item.id;
+      document.getElementById('form-modal-title').innerText = "Edit Item";
+      document.getElementById('appName').value = item.name;
+      document.getElementById('appIconUrl').value = item.icon;
+      document.getElementById('apkUrl').value = item.apkUrl || "";
+      document.getElementById('exeUrl').value = item.exeUrl || "";
+      document.getElementById('appSize').value = item.size;
+      document.getElementById('appDev').value = item.dev;
+      document.getElementById('appVer').value = item.version;
+      document.getElementById('appCat').value = item.category;
+      document.getElementById('appAbout').value = item.about;
+
+      document.getElementById('appFormModal').style.display = 'flex';
+    }
+
+    function deleteApp(id) {
+      if(confirm('Are you sure you want to permanently delete this item?')) {
+        db.ref('store_items/' + id).remove();
+      }
+    }
+
+    // ImgBB Auto Image Upload
+    async function uploadImageToImgBB(file) {
+      const formData = new FormData();
+      formData.append("image", file);
+      
+      const response = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
+        method: "POST",
+        body: formData
+      });
+      const data = await response.json();
+      if(data.success) {
+        return data.data.url;
+      } else {
+        throw new Error("Image Upload Failed");
+      }
+    }
+
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.innerText = "Processing...";
+      submitBtn.disabled = true;
+
+      try {
+        const id = document.getElementById('editAppId').value;
+        const iconFile = document.getElementById('appIconFile').files[0];
+        let iconUrl = document.getElementById('appIconUrl').value;
+
+        if (iconFile) {
+          iconUrl = await uploadImageToImgBB(iconFile);
+        }
+
+        const payload = {
+          name: document.getElementById('appName').value,
+          icon: iconUrl || "https://via.placeholder.com/150",
+          apkUrl: document.getElementById('apkUrl').value,
+          exeUrl: document.getElementById('exeUrl').value,
+          size: document.getElementById('appSize').value,
+          dev: document.getElementById('appDev').value,
+          version: document.getElementById('appVer').value,
+          category: document.getElementById('appCat').value,
+          about: document.getElementById('appAbout').value
+        };
+
+        if(id) {
+          await db.ref('store_items/' + id).update(payload);
+        } else {
+          await db.ref('store_items').push(payload);
+        }
+
+        closeModal('appFormModal');
+      } catch (err) {
+        alert("Error saving data: " + err.message);
+      } finally {
+        submitBtn.innerText = "Done";
+        submitBtn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
